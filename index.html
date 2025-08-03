@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tokenization Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 16px;
+            backdrop-filter: blur(5px);
+        }
+
+        input[type="text"]::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        button {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .method {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #4ecdc4;
+        }
+
+        .method h3 {
+            margin-top: 0;
+            color: #4ecdc4;
+            font-size: 1.3em;
+        }
+
+        .tokens {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .token {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .token:hover {
+            transform: scale(1.05);
+        }
+
+        .stats {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .explanation {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .explanation h4 {
+            color: #ff6b6b;
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔤 Tokenization Explorer</h1>
+        
+        <div class="input-section">
+            <label for="textInput">Enter text to tokenize:</label>
+            <input type="text" id="textInput" placeholder="Type something like 'Hello wonderful world of AI!'" value="Hello wonderful world of AI!">
+            <button onclick="tokenizeText()">Tokenize!</button>
+        </div>
+
+        <div id="results" class="results" style="display: none;">
+            <div class="method">
+                <h3>📝 Character-Level Tokenization</h3>
+                <div id="charTokens" class="tokens"></div>
+                <div id="charStats" class="stats"></div>
+            </div>
+
+            <div class="method">
+                <h3>🔤 Word-Level Tokenization</h3>
+                <div id="wordTokens" class="tokens"></div>
+                <div id="wordStats" class="stats"></div>
+            </div>
+
+            <div class="method">
+                <h3>🧩 Subword Tokenization (Simulated BPE)</h3>
+                <div id="subwordTokens" class="tokens"></div>
+                <div id="subwordStats" class="stats"></div>
+            </div>
+        </div>
+
+        <div class="explanation">
+            <h4>💡 What's Happening Here?</h4>
+            <p><strong>Character-level:</strong> Every letter becomes a token. Great coverage, but very long sequences.</p>
+            <p><strong>Word-level:</strong> Each word is a token. Natural but creates huge vocabularies and can't handle new words.</p>
+            <p><strong>Subword (BPE):</strong> The sweet spot! Breaks words into meaningful pieces that can recombine. This is what modern LLMs actually use.</p>
+        </div>
+    </div>
+
+    <script>
+        // Simple BPE-like subword tokenization simulation
+        const commonSubwords = {
+            'un': 'un', 'in': 'in', 'ing': 'ing', 'ed': 'ed', 'er': 'er', 'ly': 'ly', 
+            'tion': 'tion', 'ness': 'ness', 're': 're', 'pre': 'pre', 'de': 'de',
+            'the': 'the', 'and': 'and', 'for': 'for', 'are': 'are', 'but': 'but',
+            'not': 'not', 'you': 'you', 'all': 'all', 'can': 'can', 'had': 'had',
+            'her': 'her', 'was': 'was', 'one': 'one', 'our': 'our', 'out': 'out',
+            'day': 'day', 'get': 'get', 'has': 'has', 'him': 'him', 'his': 'his',
+            'how': 'how', 'its': 'its', 'may': 'may', 'new': 'new', 'now': 'now',
+            'old': 'old', 'see': 'see', 'two': 'two', 'way': 'way', 'who': 'who',
+            'boy': 'boy', 'did': 'did', 'man': 'man', 'new': 'new', 'now': 'now',
+            'old': 'old', 'see': 'see', 'two': 'two', 'way': 'way', 'who': 'who'
+        };
+
+        function tokenizeCharacter(text) {
+            return text.split('').filter(char => char !== ' ').map(char => char);
+        }
+
+        function tokenizeWord(text) {
+            return text.toLowerCase().match(/\b\w+\b/g) || [];
+        }
+
+        function tokenizeSubword(text) {
+            const words = text.toLowerCase().match(/\b\w+\b/g) || [];
+            const tokens = [];
+            
+            for (const word of words) {
+                if (commonSubwords[word]) {
+                    tokens.push(word);
+                } else if (word.length <= 4) {
+                    tokens.push(word);
+                } else {
+                    // Simple subword breaking simulation
+                    let remaining = word;
+                    const wordTokens = [];
+                    
+                    // Check for common prefixes
+                    for (const prefix of ['un', 'in', 're', 'pre', 'de']) {
+                        if (remaining.startsWith(prefix)) {
+                            wordTokens.push(prefix);
+                            remaining = remaining.slice(prefix.length);
+                            break;
+                        }
+                    }
+                    
+                    // Check for common suffixes
+                    for (const suffix of ['ing', 'ed', 'er', 'ly', 'tion', 'ness']) {
+                        if (remaining.endsWith(suffix) && remaining.length > suffix.length) {
+                            const root = remaining.slice(0, -suffix.length);
+                            if (root.length > 2) {
+                                wordTokens.push(root);
+                                wordTokens.push(suffix);
+                                remaining = '';
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // If nothing matched, add the remaining part
+                    if (remaining) {
+                        wordTokens.push(remaining);
+                    }
+                    
+                    tokens.push(...(wordTokens.length > 0 ? wordTokens : [word]));
+                }
+            }
+            
+            return tokens;
+        }
+
+        function displayTokens(tokens, containerId, method) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            tokens.forEach((token, index) => {
+                const tokenElement = document.createElement('div');
+                tokenElement.className = 'token';
+                tokenElement.textContent = `${token}`;
+                tokenElement.title = `Token ${index + 1}: "${token}"`;
+                container.appendChild(tokenElement);
+            });
+        }
+
+        function displayStats(tokens, statsId, method) {
+            const statsElement = document.getElementById(statsId);
+            const uniqueTokens = new Set(tokens).size;
+            
+            statsElement.innerHTML = `
+                📊 Tokens: ${tokens.length} | Unique: ${uniqueTokens} | 
+                Compression: ${((1 - tokens.length / document.getElementById('textInput').value.replace(/\s+/g, '').length) * 100).toFixed(1)}%
+            `;
+        }
+
+        function tokenizeText() {
+            const text = document.getElementById('textInput').value;
+            if (!text.trim()) return;
+
+            const charTokens = tokenizeCharacter(text);
+            const wordTokens = tokenizeWord(text);
+            const subwordTokens = tokenizeSubword(text);
+
+            displayTokens(charTokens, 'charTokens', 'character');
+            displayTokens(wordTokens, 'wordTokens', 'word');
+            displayTokens(subwordTokens, 'subwordTokens', 'subword');
+
+            displayStats(charTokens, 'charStats', 'character');
+            displayStats(wordTokens, 'wordStats', 'word');
+            displayStats(subwordTokens, 'subwordStats', 'subword');
+
+            document.getElementById('results').style.display = 'block';
+        }
+
+        // Initialize with default text
+        tokenizeText();
+    </script>
+</body>
+</html>
